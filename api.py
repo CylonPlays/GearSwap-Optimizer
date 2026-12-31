@@ -3925,7 +3925,9 @@ async def get_inventory(slot: str = None, job: str = None, show_all: bool = Fals
                         "name2": wsdist_item.get("Name2", item_base.name),
                         "type": wsdist_item.get("Type", "Unknown"),
                         "slot": slot_name,
-                        "item_level": wsdist_item.get("Item Level", 0),
+                        # item_level comes from items.lua (parsed by item_database);
+                        # wsdist conversion never sets an "Item Level" key.
+                        "item_level": item_base.item_level or wsdist_item.get("Item Level", 0),
                         "jobs": wsdist_item.get("Jobs", []),
                         "stats": {
                             **{k: v for k, v in wsdist_item.items()
@@ -3997,7 +3999,9 @@ async def get_inventory(slot: str = None, job: str = None, show_all: bool = Fals
                 "name2": wsdist_item.get("Name2", item.base.name),
                 "type": wsdist_item.get("Type", "Unknown"),
                 "slot": slot_name,
-                "item_level": wsdist_item.get("Item Level", 0),
+                # item_level comes from items.lua (parsed by item_database);
+                # wsdist conversion never sets an "Item Level" key.
+                "item_level": item.base.item_level or wsdist_item.get("Item Level", 0),
                 "jobs": wsdist_item.get("Jobs", []),
                 "stats": {
                     **{k: v for k, v in wsdist_item.items()
@@ -4051,7 +4055,7 @@ async def get_item(item_id: int):
             "name2": wsdist_item.get("Name2", item_base.name),
             "type": wsdist_item.get("Type", "Unknown"),
             "slot": wsdist_item.get("Slot", "Unknown"),
-            "item_level": wsdist_item.get("Item Level", 0),
+            "item_level": item_base.item_level or wsdist_item.get("Item Level", 0),
             "jobs": wsdist_item.get("Jobs", []),
             "stats": {k: v for k, v in wsdist_item.items() 
                      if k not in ["Name", "Name2", "Jobs", "Type", "Slot"]},
@@ -4147,7 +4151,7 @@ async def search_inventory(q: str, slot: str = None, limit: int = 15):
             "type": wsdist_item.get("Type", "Unknown"),
             "Type": wsdist_item.get("Type", "Unknown"),
             "slot": wsdist_item.get("Slot", "Unknown"),
-            "item_level": wsdist_item.get("Item Level", 0),
+            "item_level": item.base.item_level or wsdist_item.get("Item Level", 0),
             "jobs": wsdist_item.get("Jobs", []),
             "Jobs": wsdist_item.get("Jobs", []),
             # Include key weapon stats
@@ -5933,6 +5937,22 @@ static_dir = SCRIPT_DIR / "static"
 static_dir.mkdir(exist_ok=True)
 (static_dir / "css").mkdir(exist_ok=True)
 (static_dir / "js").mkdir(exist_ok=True)
+
+# Item icons ship compressed (static/icons.zip) to keep the repo/size down.
+# Extract them to static/icons/ on first run so /static/icons/<id>.png resolves
+# (the web UI builds item image URLs as /static/icons/<item_id>.png).  This is a
+# one-time cost; skipped once the folder exists.  Works for both source runs and
+# frozen executables (icons.zip is bundled inside static/ by PyInstaller).
+icons_dir = static_dir / "icons"
+icons_zip = static_dir / "icons.zip"
+if not icons_dir.exists() and icons_zip.exists():
+    import zipfile
+    try:
+        with zipfile.ZipFile(icons_zip) as zf:
+            zf.extractall(static_dir)
+        print(f"Extracted item icons -> {icons_dir}")
+    except Exception as e:
+        print(f"Warning: could not extract {icons_zip.name}: {e}")
 
 # Mount static files
 app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")

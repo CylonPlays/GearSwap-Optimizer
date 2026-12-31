@@ -1,0 +1,7 @@
+# Item icons ship compressed (static/icons.zip) and are extracted to
+# static/icons/ at runtime by api.py — never commit the ~20k extracted files.
+static/icons/
+
+# Python bytecode
+__pycache__/
+*.pyc
