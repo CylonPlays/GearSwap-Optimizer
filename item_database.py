@@ -409,7 +409,9 @@ class ItemDatabase:
         (r'(?<!Ranged\s)(?<!Ranged)Attack\s*[+]?\s*(\d+)', 'attack', 1),
         (r'Ranged Accuracy\s*[+]?\s*(\d+)', 'ranged_accuracy', 1),
         (r'Ranged Attack\s*[+]?\s*(\d+)', 'ranged_attack', 1),
-        (r'"Mag(?:ic)?\.?\s*Atk\.?\s*(?:Bonus|Bns)\.?"\s*[+]?\s*(\d+)', 'magic_attack', 1),
+        # Quotes are optional: augmented gear uses "Mag.Atk.Bns."+5, while some
+        # newer gear (e.g., Egbesu Frock, Slate Mitts) uses unquoted "Magic Atk. Bonus +30"
+        (r'"?Mag(?:ic)?\.?\s*Atk\.?\s*(?:Bonus|Bns)\.?"?\s*[+]?\s*(\d+)', 'magic_attack', 1),
         (r'Magic Accuracy\s*[+]?\s*(\d+)', 'magic_accuracy', 1),
         (r'Magic Damage\s*[+]?\s*(\d+)', 'magic_damage', 1),
         
@@ -440,13 +442,23 @@ class ItemDatabase:
         
         # Magic Critical hit rate (separate stat, e.g., Locus Ring)
         (r'Magic critical hit rate\s*[+]?\s*(\d+)%?', 'magic_crit_rate', 100),
+        # "Magic Crit. Hit Rate II" (April 2026 Whitegates content, e.g., Amin Turban).
+        # Distinct from the plain stat above: the plain pattern can't match this text
+        # ("Crit." vs "critical") and this pattern requires the "II" suffix.
+        (r'Magic Crit(?:ical)?\.?\s*Hit Rate II\s*[+]?\s*(\d+)%?', 'magic_crit_rate_ii', 100),
         
         # Defense - matches both "Defense+X" and "DEF:X" formats
-        (r'(?:Defense|DEF)\s*[+:]?\s*(\d+)', 'defense', 1),
+        # Negative lookbehinds keep "Magic Defense+X" (new gear, e.g., Amin Turban)
+        # from being parsed as plain Defense - it maps to magic_defense below.
+        (r'(?<!Magic\s)(?<!Magic)(?:Defense|DEF)\s*[+:]?\s*(\d+)', 'defense', 1),
         # Note: Negative lookbehind prevents "Magic Evasion" from also matching plain "Evasion"
         (r'(?<!Magic\s)(?<!Magic)Evasion\s*[+]?\s*(\d+)', 'evasion', 1),
         (r'Magic Evasion\s*[+]?\s*(\d+)', 'magic_evasion', 1),
-        (r'Magic Def\.?\s*Bonus\s*[+]?\s*(\d+)', 'magic_defense', 1),
+        # Quoted form: "Magic Def. Bonus"+5 (the closing quote must be allowed
+        # before the value, otherwise this never matches - pre-existing bug)
+        (r'Magic Def\.?\s*Bonus"?\s*[+]?\s*(\d+)', 'magic_defense', 1),
+        # Unquoted form: "Magic Defense+3" (new gear, e.g., Amin Turban pieces)
+        (r'Magic Defense\s*[+]?\s*(\d+)', 'magic_defense', 1),
         
         # Damage Taken - Each type is independent, all can apply
         # Physical damage taken (format: "Physical damage taken -4%")
@@ -455,6 +467,16 @@ class ItemDatabase:
         (r'Mag(?:ic)?\.?\s*(?:dmg|damage)\.?\s*taken\s*([+-]?\d+)%?', 'magical_dt', 100),
         # Breath damage taken (format: "Breath damage taken -5%")
         (r'Breath\.?\s*(?:dmg|damage)\.?\s*taken\s*([+-]?\d+)%?', 'breath_dt', 100),
+        # "Damage taken II" stats (2026+) - stack beyond the -50% DT/PDT/MDT cap.
+        # These are mutually exclusive with the base patterns above/below: the base
+        # patterns can't match them ("II" blocks the digit capture) and these require
+        # the literal "II" suffix.
+        # Physical damage taken II (format: "Physical damage taken II -10%")
+        (r'Phys(?:ical)?\.?\s*(?:dmg|damage)\.?\s*taken II\s*([+-]?\d+)%?', 'physical_dt_ii', 100),
+        # Magic damage taken II (format: "Magic damage taken II -15%")
+        (r'Mag(?:ic)?\.?\s*(?:dmg|damage)\.?\s*taken II\s*([+-]?\d+)%?', 'magical_dt_ii', 100),
+        # General damage taken II (format: "Damage taken II -5%", e.g., Telopanos Shield)
+        (r'(?<!Physical\s)(?<!Phys\.\s)(?<!Magic\s)(?<!Mag\.\s)(?:Dmg|Damage)\.?\s*taken II\s*([+-]?\d+)%?', 'damage_taken_ii', 100),
         # General damage taken - only match if not preceded by Physical/Magic/Breath
         # Format: "Damage taken -11%" or "Dmg. taken -5%"
         (r'(?<!Physical\s)(?<!Phys\.\s)(?<!Magic\s)(?<!Mag\.\s)(?<!Breath\s)(?:Dmg|Damage)\.?\s*taken\s*([+-]?\d+)%?', 'damage_taken', 100),
@@ -615,6 +637,10 @@ class ItemDatabase:
         (r'"Regain"\s*[+]?\s*(\d+)', 'regain', 1),
         (r'Regain\s*[+]?\s*(\d+)', 'regain', 1),
         
+        # "Occ. prevents TP consumption when using weapon skills +5%" (Travesty, Sept 2026).
+        # Stored as integer % like other proc-rate stats (zanshin, conserve_tp).
+        (r'prevents TP consumption when using weapon skills\s*[+]?\s*(\d+)%?', 'tp_prevention', 1),
+        
         # =========================================================================
         # OCCASIONAL ATTACKS (OA2-OA8, FUA)
         # =========================================================================
@@ -667,6 +693,20 @@ class ItemDatabase:
         # Magic Burst Damage II (48 items in wsdist)
         (r'"Magic Burst Damage II"\s*[+]?\s*(\d+)%?', 'magic_burst_damage_ii', 100),
         (r'Magic Burst Damage II\s*[+]?\s*(\d+)%?', 'magic_burst_damage_ii', 100),
+        
+        # =========================================================================
+        # MISC NEW GEAR STATS (2026 content)
+        # =========================================================================
+        # Counter (e.g., Olorun Mask "Counter+7", old augments "\"Counter\"+1").
+        # Quotes are optional; the letter lookbehind stops mid-word matches. The
+        # required digit right after the (optional) quote keeps distinct stats like
+        # "\"Counter\" Critical hit rate+10", "\"Counter\" attack +10", and trait
+        # text "Seigan: Counter rate+12" / "\"Third Eye Counter Damage\"+9" from matching.
+        (r'(?<![A-Za-z])"?Counter"?\s*([+-]?\d+)', 'counter', 1),
+        # Snapshot - reduces ranged attack delay. Appears quoted ("\"Snapshot\"+3",
+        # "\"Snapshot\"5") on old ranged gear and unquoted ("Snapshot+9", Nzame Jerkin).
+        # "Enhances \"Snapshot\" effect" has no digit so it is not matched.
+        (r'(?<![A-Za-z])"?Snapshot"?\s*([+-]?\d+)', 'snapshot', 1),
         
         # =========================================================================
         # JOB-SPECIFIC STATS

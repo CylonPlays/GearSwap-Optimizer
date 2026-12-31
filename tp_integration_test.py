@@ -488,7 +488,11 @@ def run_tp_integration_test(inventory_path: str):
             gearset = {}
             for slot in WSDIST_SLOTS:
                 if slot in candidate.gear:
-                    gearset[slot] = candidate.gear[slot].copy()
+                    # Strip underscore-prefixed metadata (e.g. _augments, a list)
+                    # exactly like the app's strip_gear_metadata() does, otherwise
+                    # wsdist tries to sum the list value and raises a TypeError.
+                    gearset[slot] = {k: v for k, v in candidate.gear[slot].items()
+                                     if not k.startswith('_')}
                 else:
                     gearset[slot] = Empty.copy()
             

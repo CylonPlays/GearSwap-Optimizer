@@ -527,6 +527,8 @@ class BeamSearchOptimizer:
             
             # Damage taken (percentages, negative = reduction)
             'DT': 'damage_taken', 'PDT': 'physical_dt', 'MDT': 'magical_dt',
+            # "Damage taken II" (2026+) - stack beyond the -50% cap
+            'DT II': 'damage_taken_ii', 'PDT II': 'physical_dt_ii', 'MDT II': 'magical_dt_ii',
             
             # Magic burst (percentages)
             'Magic Burst Damage': 'magic_burst_bonus',
@@ -682,6 +684,7 @@ class BeamSearchOptimizer:
             'double_attack', 'triple_attack', 'quad_attack',
             'dual_wield', 'gear_haste', 'crit_rate', 'crit_damage',
             'ws_damage', 'damage_taken', 'physical_dt', 'magical_dt',
+            'damage_taken_ii', 'physical_dt_ii', 'magical_dt_ii',
             'magic_burst_bonus', 'magic_burst_damage_ii', 'pdl',
             'skillchain_bonus', 'fast_cast', 'cure_potency', 'cure_potency_ii',
             'blood_pact_damage', 'enhancing_duration', 'drain_aspir_potency',

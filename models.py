@@ -194,6 +194,7 @@ class Stats:
     crit_damage: int = 0
     magic_crit_rate: int = 0    # Magic crit hit rate (e.g., Locus Ring)
     magic_crit_damage: int = 0  # Magic crit hit damage bonus
+    magic_crit_rate_ii: int = 0 # "Magic Crit. Hit Rate II" (April 2026 Whitegates content, e.g., Amin Turban)
     
     # Weaponskill
     ws_damage: int = 0  # Weaponskill damage bonus (basis points)
@@ -213,6 +214,10 @@ class Stats:
     physical_dt: int = 0        # Physical Damage Taken (PDT)
     magical_dt: int = 0         # Magical Damage Taken (MDT)
     breath_dt: int = 0          # Breath Damage Taken (BDT)
+    # "Damage taken II" stats (2026+) - stack on top of the -50% DT/PDT/MDT cap
+    damage_taken_ii: int = 0    # General "Damage taken II"
+    physical_dt_ii: int = 0     # "Physical damage taken II" (PDT II)
+    magical_dt_ii: int = 0      # "Magic damage taken II" (MDT II)
     
     # Magic stats (in basis points where applicable)
     magic_burst_bonus: int = 0      # Magic Burst Bonus (capped at 4000 = 40% from gear)
@@ -380,6 +385,13 @@ class Stats:
     true_shot: int = 0           # True Shot % (integer %)
     recycle: int = 0             # Recycle % (integer %)
     barrage: int = 0             # Barrage +N shots
+
+    # ==========================================================================
+    # MISC NEW GEAR STATS (2026 content)
+    # ==========================================================================
+    counter: int = 0             # Counter+% (e.g., Olorun Mask "Counter+7")
+    snapshot: int = 0            # Snapshot - reduces ranged attack delay (e.g., Nzame Jerkin)
+    tp_prevention: int = 0       # "Occ. prevents TP consumption when using weapon skills" % (Travesty)
     
     # ==========================================================================
     # MAGIC-SPECIFIC
@@ -1083,6 +1095,12 @@ def create_dt_profile(name: str = 'DT Set',
             'physical_dt': pdt_weight,
             'magical_dt': mdt_weight,
             
+            # "Damage taken II" stats (2026+) - stack beyond the -50% cap,
+            # so they keep providing value once the base DT stats are capped
+            'damage_taken_ii': dt_weight,
+            'physical_dt_ii': pdt_weight,
+            'magical_dt_ii': mdt_weight,
+            
             # HP is always valuable as a buffer
             'HP': 2.0,
             
@@ -1284,6 +1302,10 @@ def create_hybrid_tp_dt_profile(name: str = 'Hybrid TP/DT Set',
             'damage_taken': -10.0 * dt_scale,
             'physical_dt': -10.0 * dt_scale,
             'magical_dt': -8.0 * dt_scale,
+            # "Damage taken II" (2026+) - stack beyond the -50% cap
+            'damage_taken_ii': -10.0 * dt_scale,
+            'physical_dt_ii': -10.0 * dt_scale,
+            'magical_dt_ii': -8.0 * dt_scale,
             'HP': 2.0 * dt_scale,
             'defense': 0.5 * dt_scale,
         },

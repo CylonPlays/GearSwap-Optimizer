@@ -258,6 +258,10 @@ def to_wsdist_gear(item, augment_string: str = "") -> Dict[str, Any]:
         "DT": stats.damage_taken // 100,
         "PDT": stats.physical_dt // 100,
         "MDT": stats.magical_dt // 100,
+        # "Damage taken II" (2026+) - stack beyond the -50% cap
+        "DT II": stats.damage_taken_ii // 100,
+        "PDT II": stats.physical_dt_ii // 100,
+        "MDT II": stats.magical_dt_ii // 100,
         "Magic Burst Damage": stats.magic_burst_bonus // 100,
         "Magic Burst Damage II": stats.magic_burst_damage_ii // 100,
         "PDL": stats.pdl // 100,

@@ -727,11 +727,15 @@ def run_dt_optimization(
         # Check if DT is capped (at or beyond -50%)
         dt_capped = raw_dt <= -5000
         
+        # "Damage taken II" stats (2026+) stack on top of the -50% cap (uncapped)
+        dt_ii_pct  = (getattr(stats, 'damage_taken_ii', 0) + getattr(stats, 'physical_dt_ii', 0)) / 100
+        mdt_ii_pct = (getattr(stats, 'damage_taken_ii', 0) + getattr(stats, 'magical_dt_ii', 0)) / 100
+        
         # Calculate effective damage reduction
-        # Physical: (1 + DT%/100) * (1 + PDT%/100)
+        # Physical: (1 + DT%/100) * (1 + PDT%/100) * (1 + DT II+PDT II%/100)
         # At -50% DT and -50% PDT: 0.5 * 0.5 = 0.25 = 75% reduction
-        phys_multiplier = (1 + dt_pct/100) * (1 + pdt_pct/100)
-        magic_multiplier = (1 + dt_pct/100) * (1 + mdt_pct/100)
+        phys_multiplier = (1 + dt_pct/100) * (1 + pdt_pct/100) * (1 + dt_ii_pct/100)
+        magic_multiplier = (1 + dt_pct/100) * (1 + mdt_pct/100) * (1 + mdt_ii_pct/100)
         
         # Calculate Fast Cast (stored in basis points: 100 = 1%)
         raw_fc = getattr(stats, 'fast_cast', 0)

@@ -232,6 +232,10 @@ class DTStats:
     physical_dt: int = 0       # PDT
     magical_dt: int = 0        # MDT
     breath_dt: int = 0         # BDT (breath damage)
+    # "Damage taken II" (2026+) - stack on top of the -50% cap
+    damage_taken_ii: int = 0   # General "Damage taken II"
+    physical_dt_ii: int = 0    # PDT II
+    magical_dt_ii: int = 0     # MDT II
     
     # Effective values (after combining DT + PDT/MDT)
     effective_pdt: int = 0
@@ -347,6 +351,28 @@ def calculate_dt_stats_from_gear(gear: Dict[str, Dict]) -> DTStats:
                 stats.magical_dt += mdt_val * 100
             else:
                 stats.magical_dt += mdt_val
+        
+        # "Damage taken II" (2026+) - stack beyond the -50% cap
+        dt_ii_val = get_stat(item, ['DT II', 'Damage Taken II', 'damage_taken_ii'])
+        if dt_ii_val:
+            if -100 <= dt_ii_val <= 0:
+                stats.damage_taken_ii += dt_ii_val * 100
+            else:
+                stats.damage_taken_ii += dt_ii_val
+        
+        pdt_ii_val = get_stat(item, ['PDT II', 'Physical damage taken II', 'physical_dt_ii'])
+        if pdt_ii_val:
+            if -100 <= pdt_ii_val <= 0:
+                stats.physical_dt_ii += pdt_ii_val * 100
+            else:
+                stats.physical_dt_ii += pdt_ii_val
+        
+        mdt_ii_val = get_stat(item, ['MDT II', 'Magic damage taken II', 'magical_dt_ii'])
+        if mdt_ii_val:
+            if -100 <= mdt_ii_val <= 0:
+                stats.magical_dt_ii += mdt_ii_val * 100
+            else:
+                stats.magical_dt_ii += mdt_ii_val
         
         # Other stats
         stats.hp += get_stat(item, HP_KEYS)
@@ -827,9 +853,13 @@ def _build_greedy_metrics(
     pdt_pct = capped_pdt / 100
     mdt_pct = capped_mdt / 100
 
+    # "Damage taken II" (2026+) stacks on top of the -50% cap (uncapped here)
+    dt_ii_pct  = (dt_stats.damage_taken_ii + dt_stats.physical_dt_ii) / 100
+    mdt_ii_pct = (dt_stats.damage_taken_ii + dt_stats.magical_dt_ii) / 100
+
     # Combined damage multipliers
-    phys_mult  = (1 + dt_pct  / 100) * (1 + pdt_pct / 100)
-    magic_mult = (1 + dt_pct  / 100) * (1 + mdt_pct / 100)
+    phys_mult  = (1 + dt_pct  / 100) * (1 + pdt_pct / 100) * (1 + dt_ii_pct  / 100)
+    magic_mult = (1 + dt_pct  / 100) * (1 + mdt_pct / 100) * (1 + mdt_ii_pct / 100)
 
     # Primary stat total across the full set
     primary_total = _calc_stat_from_gear(full_gear, primary_stat_keys)
