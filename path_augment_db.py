@@ -138,6 +138,12 @@ BASIS_POINT_STATS = {
     'ws_damage', 'damage_taken', 'physical_dt', 'magical_dt', 'breath_dt',
     'magic_burst_bonus', 'cure_potency', 'cure_potency_ii', 'fast_cast',
     'enhancing_duration', 'enfeebling_duration',
+    # "II"-tier and skillchain stats are basis points everywhere else in the
+    # codebase (item_database / augment_parser scale them x100, and the
+    # optimizers read them //100).  They were missing here, so e.g. Nyame Helm's
+    # magic_burst_damage_ii: 6 resolved to 0% instead of 6%.
+    'magic_burst_damage_ii', 'damage_taken_ii', 'physical_dt_ii',
+    'magical_dt_ii', 'magic_crit_rate_ii', 'skillchain_bonus',
 }
 
 
